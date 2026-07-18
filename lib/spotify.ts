@@ -70,6 +70,10 @@ interface SpotifyAlbumObject {
   external_urls: { spotify: string };
 }
 
+interface SpotifySavedAlbumObject {
+  album: SpotifyAlbumObject;
+}
+
 function mapAlbum(raw: SpotifyAlbumObject): Album {
   return {
     id: raw.id,
@@ -135,4 +139,16 @@ export async function getAlbum(id: string): Promise<AlbumDetail> {
     popularity: raw.popularity,
     tracks: raw.tracks.items.map(mapTrack),
   };
+}
+
+export async function getSavedAlbums(userAccessToken: string): Promise<Album[]> {
+  const url = "https://api.spotify.com/v1/me/albums?limit=50";
+  const response = await spotifyFetch(url, userAccessToken);
+
+  if (!response.ok) {
+    throw new Error(`Spotify getSavedAlbums failed: ${response.status}`);
+  }
+
+  const data = (await response.json()) as { items: SpotifySavedAlbumObject[] };
+  return data.items.map((item) => mapAlbum(item.album));
 }

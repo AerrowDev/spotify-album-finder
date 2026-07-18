@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { getAppToken, __resetAppTokenCacheForTests, search, getAlbum } from "./spotify";
+import { getAppToken, __resetAppTokenCacheForTests, search, getAlbum, getSavedAlbums } from "./spotify";
 
 describe("getAppToken", () => {
   beforeEach(() => {
@@ -182,5 +182,50 @@ describe("getAlbum", () => {
         },
       ],
     });
+  });
+});
+
+describe("getSavedAlbums", () => {
+  it("maps the user's saved-albums response to Album[]", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue({
+        ok: true,
+        json: async () => ({
+          items: [
+            {
+              added_at: "2024-01-01T00:00:00Z",
+              album: {
+                id: "album-2",
+                name: "Saved Album",
+                artists: [{ id: "artist-2", name: "Saved Artist" }],
+                images: [{ url: "https://img/2.jpg", width: 640, height: 640 }],
+                release_date: "2019-05-05",
+                total_tracks: 8,
+                external_urls: { spotify: "https://open.spotify.com/album/album-2" },
+              },
+            },
+          ],
+        }),
+      })
+    );
+
+    const albums = await getSavedAlbums("user-access-token");
+
+    expect(albums).toEqual([
+      {
+        id: "album-2",
+        name: "Saved Album",
+        artists: [{ id: "artist-2", name: "Saved Artist" }],
+        images: [{ url: "https://img/2.jpg", width: 640, height: 640 }],
+        releaseDate: "2019-05-05",
+        totalTracks: 8,
+        externalUrl: "https://open.spotify.com/album/album-2",
+      },
+    ]);
+    expect(fetch).toHaveBeenCalledWith(
+      "https://api.spotify.com/v1/me/albums?limit=50",
+      expect.objectContaining({ headers: { Authorization: "Bearer user-access-token" } })
+    );
   });
 });

@@ -1,10 +1,27 @@
 import Image from "next/image";
+import { notFound } from "next/navigation";
 import { getAlbum } from "@/lib/spotify";
 import { TrackList } from "@/components/TrackList";
+import type { AlbumDetail } from "@/lib/types";
+
+async function loadAlbum(id: string): Promise<AlbumDetail> {
+  try {
+    return await getAlbum(id);
+  } catch (error) {
+    // getAlbum throws a generic Error whose message embeds the upstream
+    // HTTP status (e.g. "Spotify getAlbum failed: 404"). Route the
+    // not-found case to Next's notFound() so it renders not-found.tsx
+    // instead of falling through to the generic error boundary.
+    if (error instanceof Error && /\b404\b/.test(error.message)) {
+      notFound();
+    }
+    throw error;
+  }
+}
 
 export default async function AlbumPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const album = await getAlbum(id);
+  const album = await loadAlbum(id);
   const cover = album.images[0];
 
   return (

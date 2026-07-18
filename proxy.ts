@@ -25,7 +25,18 @@ export async function proxy(request: NextRequest): Promise<NextResponse> {
 
   try {
     const session = await refreshAccessToken(refreshToken);
-    const response = NextResponse.next();
+
+    // Mutate the request cookies too, not just the response cookies. The
+    // response's Set-Cookie header only takes effect for *future* requests
+    // in the browser -- it does not change what `cookies()` sees during the
+    // render that this proxy pass is about to trigger. Without this, the
+    // current request's page render still reads the stale, expired access
+    // token and gets a 401 from Spotify, forcing the user to reload once.
+    request.cookies.set(ACCESS_TOKEN_COOKIE, session.accessToken);
+    request.cookies.set(REFRESH_TOKEN_COOKIE, session.refreshToken);
+    request.cookies.set(EXPIRES_AT_COOKIE, String(session.expiresAt));
+
+    const response = NextResponse.next({ request: { headers: request.headers } });
     const cookieOpts = {
       httpOnly: true,
       secure: process.env.NODE_ENV === "production",

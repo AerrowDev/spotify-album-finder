@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { getAppToken, __resetAppTokenCacheForTests } from "./spotify";
+import { getAppToken, __resetAppTokenCacheForTests, search } from "./spotify";
 
 describe("getAppToken", () => {
   beforeEach(() => {
@@ -28,5 +28,89 @@ describe("getAppToken", () => {
     await getAppToken();
     await getAppToken();
     expect(fetch).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("search", () => {
+  beforeEach(() => {
+    __resetAppTokenCacheForTests();
+    process.env.SPOTIFY_CLIENT_ID = "test-client-id";
+    process.env.SPOTIFY_CLIENT_SECRET = "test-client-secret";
+  });
+
+  it("maps Spotify's album search response to Album[]", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockImplementation((url: string) => {
+        if (url.includes("accounts.spotify.com")) {
+          return Promise.resolve({
+            ok: true,
+            json: async () => ({ access_token: "app-token-1", expires_in: 3600 }),
+          });
+        }
+        return Promise.resolve({
+          ok: true,
+          json: async () => ({
+            albums: {
+              items: [
+                {
+                  id: "album-1",
+                  name: "Test Album",
+                  artists: [{ id: "artist-1", name: "Test Artist" }],
+                  images: [{ url: "https://img/1.jpg", width: 640, height: 640 }],
+                  release_date: "2020-01-01",
+                  total_tracks: 10,
+                  external_urls: { spotify: "https://open.spotify.com/album/album-1" },
+                },
+              ],
+            },
+          }),
+        });
+      })
+    );
+
+    const results = await search("test query");
+
+    expect(results).toEqual([
+      {
+        id: "album-1",
+        name: "Test Album",
+        artists: [{ id: "artist-1", name: "Test Artist" }],
+        images: [{ url: "https://img/1.jpg", width: 640, height: 640 }],
+        releaseDate: "2020-01-01",
+        totalTracks: 10,
+        externalUrl: "https://open.spotify.com/album/album-1",
+      },
+    ]);
+  });
+
+  it("retries once after a 429 response, honoring Retry-After", async () => {
+    const fetchMock = vi
+      .fn()
+      .mockImplementationOnce(() =>
+        Promise.resolve({
+          ok: true,
+          json: async () => ({ access_token: "app-token-1", expires_in: 3600 }),
+        })
+      )
+      .mockImplementationOnce(() =>
+        Promise.resolve({
+          ok: false,
+          status: 429,
+          headers: { get: (name: string) => (name === "Retry-After" ? "0" : null) },
+        })
+      )
+      .mockImplementationOnce(() =>
+        Promise.resolve({
+          ok: true,
+          json: async () => ({ albums: { items: [] } }),
+        })
+      );
+    vi.stubGlobal("fetch", fetchMock);
+
+    const results = await search("test query");
+
+    expect(results).toEqual([]);
+    expect(fetchMock).toHaveBeenCalledTimes(3); // token + 429 + retry
   });
 });

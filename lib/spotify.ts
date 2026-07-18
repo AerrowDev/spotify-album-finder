@@ -1,3 +1,5 @@
+import type { Album, Artist, SpotifyImage } from "./types";
+
 interface CachedToken {
   token: string;
   expiresAt: number; // epoch ms
@@ -42,4 +44,53 @@ export async function getAppToken(): Promise<string> {
     expiresAt: Date.now() + (data.expires_in - 60) * 1000,
   };
   return appTokenCache.token;
+}
+
+async function spotifyFetch(url: string, token: string): Promise<Response> {
+  const response = await fetch(url, {
+    headers: { Authorization: `Bearer ${token}` },
+  });
+
+  if (response.status === 429) {
+    const retryAfterSeconds = Number(response.headers.get("Retry-After") ?? "1");
+    await new Promise((resolve) => setTimeout(resolve, retryAfterSeconds * 1000));
+    return fetch(url, { headers: { Authorization: `Bearer ${token}` } });
+  }
+
+  return response;
+}
+
+interface SpotifyAlbumObject {
+  id: string;
+  name: string;
+  artists: Artist[];
+  images: SpotifyImage[];
+  release_date: string;
+  total_tracks: number;
+  external_urls: { spotify: string };
+}
+
+function mapAlbum(raw: SpotifyAlbumObject): Album {
+  return {
+    id: raw.id,
+    name: raw.name,
+    artists: raw.artists,
+    images: raw.images,
+    releaseDate: raw.release_date,
+    totalTracks: raw.total_tracks,
+    externalUrl: raw.external_urls.spotify,
+  };
+}
+
+export async function search(query: string): Promise<Album[]> {
+  const token = await getAppToken();
+  const url = `https://api.spotify.com/v1/search?type=album&limit=20&q=${encodeURIComponent(query)}`;
+  const response = await spotifyFetch(url, token);
+
+  if (!response.ok) {
+    throw new Error(`Spotify search failed: ${response.status}`);
+  }
+
+  const data = (await response.json()) as { albums: { items: SpotifyAlbumObject[] } };
+  return data.albums.items.map(mapAlbum);
 }

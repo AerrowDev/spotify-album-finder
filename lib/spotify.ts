@@ -34,7 +34,8 @@ export async function getAppToken(): Promise<string> {
   });
 
   if (!response.ok) {
-    throw new Error(`Failed to fetch app token: ${response.status}`);
+    const body = await response.text().catch(() => "");
+    throw new Error(`Failed to fetch app token: ${response.status}${body ? ` - ${body}` : ""}`);
   }
 
   const data = (await response.json()) as { access_token: string; expires_in: number };
@@ -92,7 +93,8 @@ export async function search(query: string): Promise<Album[]> {
   const response = await spotifyFetch(url, token);
 
   if (!response.ok) {
-    throw new Error(`Spotify search failed: ${response.status}`);
+    const body = await response.text().catch(() => "");
+    throw new Error(`Spotify search failed: ${response.status}${body ? ` - ${body}` : ""}`);
   }
 
   const data = (await response.json()) as { albums: { items: SpotifyAlbumObject[] } };
@@ -129,7 +131,8 @@ export async function getAlbum(id: string): Promise<AlbumDetail> {
   const response = await spotifyFetch(url, token);
 
   if (!response.ok) {
-    throw new Error(`Spotify getAlbum failed: ${response.status}`);
+    const body = await response.text().catch(() => "");
+    throw new Error(`Spotify getAlbum failed: ${response.status}${body ? ` - ${body}` : ""}`);
   }
 
   const raw = (await response.json()) as SpotifyAlbumDetailObject;
@@ -146,7 +149,8 @@ export async function getSavedAlbums(userAccessToken: string): Promise<Album[]> 
   const response = await spotifyFetch(url, userAccessToken);
 
   if (!response.ok) {
-    throw new Error(`Spotify getSavedAlbums failed: ${response.status}`);
+    const body = await response.text().catch(() => "");
+    throw new Error(`Spotify getSavedAlbums failed: ${response.status}${body ? ` - ${body}` : ""}`);
   }
 
   const data = (await response.json()) as { items: SpotifySavedAlbumObject[] };

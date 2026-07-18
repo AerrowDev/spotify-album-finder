@@ -10,7 +10,7 @@ export const config = {
   matcher: ["/library"],
 };
 
-export async function middleware(request: NextRequest): Promise<NextResponse> {
+export async function proxy(request: NextRequest): Promise<NextResponse> {
   const accessToken = request.cookies.get(ACCESS_TOKEN_COOKIE)?.value;
   const refreshToken = request.cookies.get(REFRESH_TOKEN_COOKIE)?.value;
   const expiresAt = Number(request.cookies.get(EXPIRES_AT_COOKIE)?.value ?? "0");

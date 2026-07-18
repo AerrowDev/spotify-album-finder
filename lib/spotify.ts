@@ -1,4 +1,4 @@
-import type { Album, Artist, SpotifyImage } from "./types";
+import type { Album, AlbumDetail, Artist, SpotifyImage, Track } from "./types";
 
 interface CachedToken {
   token: string;
@@ -93,4 +93,46 @@ export async function search(query: string): Promise<Album[]> {
 
   const data = (await response.json()) as { albums: { items: SpotifyAlbumObject[] } };
   return data.albums.items.map(mapAlbum);
+}
+
+interface SpotifyTrackObject {
+  id: string;
+  name: string;
+  track_number: number;
+  duration_ms: number;
+  preview_url: string | null;
+}
+
+interface SpotifyAlbumDetailObject extends SpotifyAlbumObject {
+  label: string;
+  popularity: number;
+  tracks: { items: SpotifyTrackObject[] };
+}
+
+function mapTrack(raw: SpotifyTrackObject): Track {
+  return {
+    id: raw.id,
+    name: raw.name,
+    trackNumber: raw.track_number,
+    durationMs: raw.duration_ms,
+    previewUrl: raw.preview_url,
+  };
+}
+
+export async function getAlbum(id: string): Promise<AlbumDetail> {
+  const token = await getAppToken();
+  const url = `https://api.spotify.com/v1/albums/${encodeURIComponent(id)}`;
+  const response = await spotifyFetch(url, token);
+
+  if (!response.ok) {
+    throw new Error(`Spotify getAlbum failed: ${response.status}`);
+  }
+
+  const raw = (await response.json()) as SpotifyAlbumDetailObject;
+  return {
+    ...mapAlbum(raw),
+    label: raw.label,
+    popularity: raw.popularity,
+    tracks: raw.tracks.items.map(mapTrack),
+  };
 }

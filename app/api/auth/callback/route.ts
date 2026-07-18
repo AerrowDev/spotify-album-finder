@@ -17,8 +17,13 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
   }
 
   const redirectUri = `${process.env.APP_BASE_URL}/api/auth/callback`;
-  const session = await exchangeCodeForTokens({ code, verifier: storedVerifier, redirectUri });
-  await setUserSession(session);
+
+  try {
+    const session = await exchangeCodeForTokens({ code, verifier: storedVerifier, redirectUri });
+    await setUserSession(session);
+  } catch {
+    return NextResponse.redirect(`${process.env.APP_BASE_URL}/?error=auth_failed`);
+  }
 
   const response = NextResponse.redirect(`${process.env.APP_BASE_URL}/library`);
   response.cookies.delete(PKCE_VERIFIER_COOKIE);

@@ -89,8 +89,14 @@ function mapAlbum(raw: SpotifyAlbumObject): Album {
 
 export async function search(query: string): Promise<Album[]> {
   const token = await getAppToken();
-  const url = `https://api.spotify.com/v1/search?type=album&limit=20&q=${encodeURIComponent(query)}`;
-  const response = await spotifyFetch(url, token);
+  const url = new URL("https://api.spotify.com/v1/search");
+  url.searchParams.set("type", "album");
+  // Capped at 10: this app's Spotify account is on the default (non-extended)
+  // access tier, which rejects `limit` above 10 with a 400 "Invalid limit"
+  // even though Spotify's docs advertise a max of 50.
+  url.searchParams.set("limit", "10");
+  url.searchParams.set("q", query);
+  const response = await spotifyFetch(url.toString(), token);
 
   if (!response.ok) {
     const body = await response.text().catch(() => "");

@@ -1,8 +1,39 @@
 import Image from "next/image";
 import { notFound } from "next/navigation";
+import type { Metadata } from "next";
 import { getAlbum } from "@/lib/spotify";
 import { TrackList } from "@/components/TrackList";
 import type { AlbumDetail } from "@/lib/types";
+
+type AlbumPageProps = { params: Promise<{ id: string }> };
+
+export async function generateMetadata({ params }: AlbumPageProps): Promise<Metadata> {
+  const { id } = await params;
+  try {
+    const album = await getAlbum(id);
+    const artistNames = album.artists.map((artist) => artist.name).join(", ");
+    const cover = album.images[0];
+    return {
+      title: `${album.name} by ${artistNames}`,
+      description: `${album.name} by ${artistNames} — released ${album.releaseDate}, ${album.totalTracks} tracks. Listen on Spotify.`,
+      openGraph: cover
+        ? {
+            title: album.name,
+            description: `by ${artistNames}`,
+            images: [
+              {
+                url: cover.url,
+                width: cover.width ?? undefined,
+                height: cover.height ?? undefined,
+              },
+            ],
+          }
+        : undefined,
+    };
+  } catch {
+    return { title: "Album" };
+  }
+}
 
 async function loadAlbum(id: string): Promise<AlbumDetail> {
   try {
@@ -19,7 +50,7 @@ async function loadAlbum(id: string): Promise<AlbumDetail> {
   }
 }
 
-export default async function AlbumPage({ params }: { params: Promise<{ id: string }> }) {
+export default async function AlbumPage({ params }: AlbumPageProps) {
   const { id } = await params;
   const album = await loadAlbum(id);
   const cover = album.images[0];

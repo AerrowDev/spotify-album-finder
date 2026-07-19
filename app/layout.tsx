@@ -4,9 +4,34 @@ import "./globals.css";
 import { getUserSession } from "@/lib/auth";
 import { LoginButton } from "@/components/LoginButton";
 
+const siteUrl = process.env.APP_BASE_URL || "http://127.0.0.1:3000";
+const siteDescription =
+  "Search Spotify albums, view full tracklists, and browse your own saved library.";
+
 export const metadata: Metadata = {
-  title: "Spotify Album Finder",
-  description: "Search Spotify albums and browse your saved library.",
+  metadataBase: new URL(siteUrl),
+  title: {
+    default: "Spotify Album Finder",
+    template: "%s | Spotify Album Finder",
+  },
+  description: siteDescription,
+  keywords: ["Spotify", "album finder", "music search", "Spotify albums", "tracklist"],
+  openGraph: {
+    title: "Spotify Album Finder",
+    description: siteDescription,
+    siteName: "Spotify Album Finder",
+    type: "website",
+    locale: "en_US",
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "Spotify Album Finder",
+    description: siteDescription,
+  },
+  robots: {
+    index: true,
+    follow: true,
+  },
 };
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {

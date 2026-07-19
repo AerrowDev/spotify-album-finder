@@ -1,6 +1,12 @@
+import type { Metadata } from "next";
 import { getUserSession } from "@/lib/auth";
 import { getSavedAlbums } from "@/lib/spotify";
 import { AlbumGrid } from "@/components/AlbumGrid";
+
+export const metadata: Metadata = {
+  title: "My Library",
+  robots: { index: false, follow: false },
+};
 
 export default async function LibraryPage() {
   const session = await getUserSession();
